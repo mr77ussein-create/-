@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>TERMINAL - THREAT DETECTION SYSTEM</title>
+    <style>
+        body {
+            background-color: #000;
+            color: #00ff41; /* لون الماتريكس التقليدي */
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            grid-template-rows: 1fr 200px;
+            height: 100vh;
+            gap: 5px;
+            padding: 5px;
+        }
+
+        .panel {
+            border: 1px solid #00ff41;
+            background: rgba(0, 20, 0, 0.8);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.2);
+        }
+
+        /* رادار التهديدات */
+        .radar-container {
+            grid-row: span 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .radar {
+            width: 220px;
+            height: 220px;
+            border: 2px solid #00ff41;
+            border-radius: 50%;
+            position: relative;
+            background: radial-gradient(circle, rgba(0,255,65,0.1) 0%, transparent 80%);
+        }
+
+        .radar::before { /* خط المسح */
+            content: "";
+            position: absolute;
+            width: 50%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #00ff41);
+            top: 50%;
+            left: 50%;
+            transform-origin: left center;
+            animation: sweep 3s linear infinite;
+        }
+
+        /* نقاط التهديد */
+        .threat {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #ff0000;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #ff0000;
+            animation: blink-red 0.5s infinite;
+        }
+
+        /* تدفق الأكواد المكثف */
+        .code-stream {
+            font-size: 9px;
+            line-height: 10px;
+            column-count: 2;
+            word-break: break-all;
+        }
+
+        /* شاشة الماتريكس في الخلفية */
+        canvas#matrix-bg {
+            position: absolute;
+            top: 0; left: 0; z-index: -1;
+            opacity: 0.3;
+        }
+
+        /* الأنميشن */
+        @keyframes sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes blink-red { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+        .header-text {
+            background: #00ff41;
+            color: #000;
+            font-weight: bold;
+            padding: 2px 5px;
+            font-size: 12px;
+        }
+
+        .log-entry { font-size: 11px; margin-bottom: 2px; border-bottom: 1px solid rgba(0,255,65,0.1); }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix-bg"></canvas>
+
+    <div class="panel radar-container">
+        <div class="header-text">رادار الثغرات</div>
+        <div class="radar" id="radar-screen">
+            </div>
+        <div style="margin-top: 20px; text-align: left; width: 90%;">
+            <p style="color: #ff0000; font-size: 12px;" class="blinking">ACTIVE THREATS: <span id="threat-count">0</span></p>
+            <p style="font-size: 10px;">LONG: 15.2831<br>LAT: 48.1209</p>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="header-text">جار تنفيذ الأوامر المحقونة</div>
+        <div id="main-code" class="code-stream"></div>
+    </div>
+
+    <div class="panel">
+        <div class="header-text">الأجزاء التي تم إختراقها</div>
+        <div id="system-log" style="padding: 5px; overflow-y: hidden; height: 100%;"></div>
+    </div>
+
+    <div class="panel" style="grid-column: span 2;">
+        <div class="header-text">ENCRYPTION BREAKING PROGRESS</div>
+        <div id="progress-bars" style="padding: 10px;"></div>
+    </div>
+
+    <script>
+        // 1. خلفية الماتريكس
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$#@%&*";
+        const fontSize = 10;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#00ff41";
+            ctx.font = fontSize + "px monospace";
+            for (let i = 0; i < drops.length; i++) {
+                const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+
+        // 2. تدفق الأكواد في المنتصف
+        const codeBox = document.getElementById('main-code');
+        function generateCode() {
+            let line = "";
+            for(let i=0; i<500; i++) {
+                line += Math.random().toString(36).substring(2, 15) + " ";
+            }
+            codeBox.innerText = line;
+        }
+
+        // 3. نظام الرادار والتهديدات
+        const radar = document.getElementById('radar-screen');
+        const countEl = document.getElementById('threat-count');
+        function spawnThreat() {
+            const threat = document.createElement('div');
+            threat.className = 'threat';
+            const angle = Math.random() * Math.PI * 2;
+            const dist = Math.random() * 100;
+            threat.style.left = (110 + Math.cos(angle) * dist) + "px";
+            threat.style.top = (110 + Math.sin(angle) * dist) + "px";
+            radar.appendChild(threat);
+            
+            setTimeout(() => threat.remove(), 3000);
+            countEl.innerText = Math.floor(Math.random() * 10);
+        }
+
+        // 4. سجل النظام (Log)
+        const logBox = document.getElementById('system-log');
+        const logs = ["Infecting target...", "Bypassing firewall...", "Accessing DB...", "Trace avoided.", "Node: 127.0.0.1 failed."];
+        function addLog() {
+            const p = document.createElement('div');
+            p.className = 'log-entry';
+            p.innerText = `[${new Date().toLocaleTimeString()}] ${logs[Math.floor(Math.random()*logs.length)]}`;
+            logBox.prepend(p);
+        }
+
+        // تشغيل كل الوظائف
+        setInterval(drawMatrix, 50);
+        setInterval(generateCode, 100);
+        setInterval(spawnThreat, 1500);
+        setInterval(addLog, 800);
+
+    </script>
+</body>
+</html>
